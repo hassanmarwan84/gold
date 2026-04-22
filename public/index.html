@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محلل الذهب اليومي | Gold Analyst AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #D4A843;
+  --gold-light: #F2C96A;
+  --gold-dim: #7A5A1A;
+  --bg: #080808;
+  --surface: #0F0F0F;
+  --card: #141414;
+  --border: #1E1E1E;
+  --border-gold: #2A2500;
+  --text: #E0D8C8;
+  --muted: #6A6050;
+  --green: #27AE60;
+  --red: #E74C3C;
+  --orange: #E67E22;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Cairo', sans-serif;
+  min-height: 100vh;
+  background-image:
+    linear-gradient(rgba(212,168,67,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(212,168,67,0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.app { max-width: 780px; margin: 0 auto; padding: 32px 16px 80px; }
+
+/* Header */
+.header { text-align: center; margin-bottom: 32px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg,#1A1200,#2A1E00);
+  border: 1px solid var(--gold-dim); border-radius: 50px;
+  padding: 7px 20px; margin-bottom: 16px;
+  font-size: 11px; font-weight: 700; letter-spacing: 3px;
+  color: var(--gold); text-transform: uppercase;
+}
+h1 { font-size: clamp(26px,6vw,44px); font-weight: 900; color: var(--gold-light); margin-bottom: 8px; line-height: 1.2; }
+.subtitle { color: var(--muted); font-size: 13px; font-weight: 300; }
+
+/* Date bar */
+.datebar {
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 6px; padding: 11px 18px; margin-bottom: 20px; font-size: 13px;
+}
+.datebar .date { color: var(--gold); font-weight: 600; }
+.datebar .time { color: var(--muted); font-size: 12px; }
+
+/* Tabs */
+.tabs {
+  display: flex; gap: 6px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; padding: 5px; margin-bottom: 20px;
+}
+.tab {
+  flex: 1; padding: 10px 6px; border: none; border-radius: 4px;
+  font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: all 0.2s; color: var(--muted); background: transparent;
+}
+.tab.active { background: linear-gradient(135deg,var(--gold-dim),#5A3A00); color: var(--gold-light); }
+.tab:hover:not(.active) { color: var(--text); background: var(--card); }
+
+/* Button */
+.btn-wrap { text-align: center; margin-bottom: 24px; }
+.main-btn {
+  background: linear-gradient(135deg,#2A1E00,#3D2C00);
+  border: 1px solid var(--gold-dim); color: var(--gold-light);
+  font-family: inherit; font-size: 16px; font-weight: 700;
+  padding: 17px 44px; border-radius: 6px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 12px;
+  transition: all 0.3s;
+}
+.main-btn:hover { border-color: var(--gold); box-shadow: 0 6px 28px rgba(212,168,67,0.15); transform: translateY(-1px); }
+.main-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.main-btn.loading { animation: glow 1.5s infinite; }
+
+/* Risk Banner */
+.risk-banner {
+  display: none; flex-direction: row; align-items: flex-start; gap: 14px;
+  border-radius: 6px; padding: 16px 20px; margin-bottom: 20px;
+  animation: fadeUp 0.4s ease;
+}
+.risk-banner.visible { display: flex; }
+.risk-banner.high { background: #1E0500; border: 2px solid var(--red); }
+.risk-banner.medium { background: #1E1400; border: 2px solid var(--orange); }
+.risk-banner.low { background: #051A05; border: 2px solid var(--green); }
+.risk-icon { font-size: 28px; flex-shrink: 0; margin-top: 2px; }
+.risk-content { flex: 1; }
+.risk-label { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 5px; }
+.risk-banner.high .risk-label { color: var(--red); }
+.risk-banner.medium .risk-label { color: var(--orange); }
+.risk-banner.low .risk-label { color: var(--green); }
+.risk-desc { font-size: 13px; color: var(--text); line-height: 1.7; }
+.score-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #2A2A2A; }
+.score-lbl { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.score-bar-wrap { flex: 1; height: 6px; background: #222; border-radius: 3px; overflow: hidden; }
+.score-fill { height: 100%; border-radius: 3px; transition: width 1.2s ease; width: 0%; }
+.risk-banner.high .score-fill { background: var(--red); }
+.risk-banner.medium .score-fill { background: var(--orange); }
+.risk-banner.low .score-fill { background: var(--green); }
+.score-num { font-size: 13px; font-weight: 700; color: var(--gold); min-width: 34px; }
+
+/* Progress */
+.progress-box {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 6px; padding: 18px 20px; margin-bottom: 20px;
+  display: none;
+}
+.progress-box.visible { display: block; }
+.progress-title { font-size: 12px; color: var(--muted); margin-bottom: 12px; font-weight: 600; letter-spacing: 1px; }
+.step-item { display: flex; align-items: center; gap: 12px; font-size: 13px; margin-bottom: 8px; color: var(--muted); transition: color 0.3s; }
+.step-item.active { color: var(--gold-light); }
+.step-item.done { color: var(--green); }
+.step-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #2A2A2A; transition: all 0.3s; }
+.step-item.active .step-dot { background: var(--gold); box-shadow: 0 0 8px var(--gold); animation: pulse-dot 1s infinite; }
+.step-item.done .step-dot { background: var(--green); }
+
+/* Error */
+.error-box {
+  background: #1A0800; border: 1px solid #5A1A00;
+  border-radius: 6px; padding: 14px 18px;
+  color: #FF6B35; font-size: 13px; margin-bottom: 20px; display: none;
+}
+.error-box.visible { display: block; }
+
+/* Result */
+.result-box {
+  background: var(--card); border: 1px solid var(--border-gold);
+  border-radius: 6px; overflow: hidden;
+  animation: fadeUp 0.4s ease; display: none;
+}
+.result-box.visible { display: block; }
+.result-header {
+  background: linear-gradient(135deg,#0F0C00,#1A1500);
+  border-bottom: 1px solid var(--border-gold);
+  padding: 14px 18px; display: flex; align-items: center; justify-content: space-between;
+}
+.result-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--gold); }
+.result-actions { display: flex; gap: 8px; }
+.action-btn {
+  background: transparent; border: 1px solid var(--border-gold);
+  color: var(--muted); font-family: inherit; font-size: 12px;
+  padding: 5px 12px; border-radius: 3px; cursor: pointer; transition: all 0.2s;
+}
+.action-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+.action-btn.copied { border-color: var(--green); color: var(--green); }
+.result-body {
+  padding: 22px 20px; max-height: 70vh; overflow-y: auto;
+  font-size: 14px; line-height: 2.1; direction: rtl;
+  white-space: pre-wrap; color: var(--text);
+}
+.result-body::-webkit-scrollbar { width: 4px; }
+.result-body::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
+
+.footer { text-align: center; color: #3A3020; font-size: 11px; margin-top: 28px; line-height: 1.9; }
+
+/* Animations */
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+@keyframes glow { 0%,100%{box-shadow:0 0 0 0 rgba(212,168,67,0.3)} 50%{box-shadow:0 0 0 10px rgba(212,168,67,0)} }
+@keyframes pulse-dot { 0%,100%{transform:scale(1)} 50%{transform:scale(1.5)} }
+
+@media (max-width: 500px) {
+  .tab { font-size: 12px; padding: 9px 4px; }
+  .main-btn { font-size: 14px; padding: 15px 28px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="badge">◆ Gold Analyst AI ◆</div>
+    <h1>محلل الذهب اليومي</h1>
+    <p class="subtitle">بضغطة واحدة — يبحث ويحلل ويعطيك توصية تداول جاهزة</p>
+  </div>
+
+  <div class="datebar">
+    <span class="date" id="dateDisplay">—</span>
+    <span class="time" id="timeDisplay">—</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-daily" onclick="setTab('daily')">📊 تحليل يومي</button>
+    <button class="tab" id="tab-weekly" onclick="setTab('weekly')">📅 أسبوعي</button>
+    <button class="tab" id="tab-news" onclick="setTab('news')">⚡ أخبار فقط</button>
+  </div>
+
+  <div class="btn-wrap">
+    <button class="main-btn" id="mainBtn" onclick="runAnalysis()">
+      🔍 <span id="btnText">ابدأ التحليل اليومي</span>
+    </button>
+  </div>
+
+  <div class="progress-box" id="progressBox">
+    <div class="progress-title">جاري التحليل والبحث...</div>
+    <div id="stepsList"></div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="risk-banner" id="riskBanner">
+    <div class="risk-icon" id="riskIcon"></div>
+    <div class="risk-content">
+      <div class="risk-label" id="riskLabel"></div>
+      <div class="risk-desc" id="riskDesc"></div>
+      <div class="score-row">
+        <span class="score-lbl">درجة الأمان:</span>
+        <div class="score-bar-wrap"><div class="score-fill" id="scoreFill"></div></div>
+        <span class="score-num" id="scoreNum">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-box" id="resultBox">
+    <div class="result-header">
+      <div class="result-title">◆ <span id="resultTitle">التحليل</span></div>
+      <div class="result-actions">
+        <button class="action-btn" id="copyBtn" onclick="copyResult()">📋 نسخ</button>
+        <button class="action-btn" onclick="resetAll()">🔄 جديد</button>
+      </div>
+    </div>
+    <div class="result-body" id="resultBody"></div>
+  </div>
+
+  <div class="footer">
+    Gold Analyst AI — يستخدم Claude AI مع البحث على الإنترنت<br>
+    للأغراض التعليمية فقط — ليست توصية استثمارية
+  </div>
+</div>
+
+<script>
+const STEPS = [
+  "البحث عن سعر الذهب وحركة السوق",
+  "تحليل مؤشر الدولار DXY والسندات",
+  "فحص الأخبار الجيوسياسية والحروب",
+  "تصريحات ترامب والأخبار الاقتصادية",
+  "فلتر الخطر وتقييم الأمان",
+  "بناء التحليل والتوصية النهائية",
+];
+
+let currentTab = 'daily';
+let stepTimer = null;
+
+// ── Date/Time ──
+function updateClock() {
+  const now = new Date();
+  const days = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  document.getElementById('dateDisplay').textContent = `${days[now.getDay()]}، ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('timeDisplay').textContent = now.toLocaleTimeString('ar-SA', {hour:'2-digit', minute:'2-digit'});
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+// ── Tabs ──
+function setTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  const labels = { daily:'ابدأ التحليل اليومي', weekly:'ابدأ التحليل الأسبوعي', news:'ابحث عن الأخبار' };
+  document.getElementById('btnText').textContent = labels[tab];
+  resetAll();
+}
+
+// ── Steps ──
+function renderSteps(states) {
+  const list = document.getElementById('stepsList');
+  list.innerHTML = STEPS.map((s, i) => `
+    <div class="step-item ${states[i]}">
+      <div class="step-dot"></div><span>${s}</span>
+    </div>`).join('');
+}
+
+function startStepAnim() {
+  let i = 0;
+  let states = STEPS.map(() => 'idle');
+  states[0] = 'active';
+  renderSteps(states);
+  stepTimer = setInterval(() => {
+    if (i < STEPS.length - 1) {
+      states[i] = 'done'; i++;
+      states[i] = 'active';
+      renderSteps(states);
+    }
+  }, 2600);
+}
+
+function finishSteps() {
+  if (stepTimer) clearInterval(stepTimer);
+  renderSteps(STEPS.map(() => 'done'));
+}
+
+// ── Prompt ──
+function getPrompt() {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('ar-SA', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  const timeStr = now.toLocaleTimeString('ar-SA', {hour:'2-digit', minute:'2-digit'});
+
+  if (currentTab === 'news') return `انت محلل اخبار مالي متخصص في الذهب. اليوم ${dateStr} الساعة ${timeStr}.
+ابحث باستخدام web_search عن: اخبار الذهب XAUUSD اليوم، تصريحات ترامب الاخيرة، اوضاع ايران/هرمز واوكرانيا وغزة، مؤشر الدولار DXY، البيانات الاقتصادية الامريكية اليوم.
+قدم الملخص بالعربية:
+RISK_LEVEL:[عالي/متوسط/منخفض]
+الاخبار المؤثرة على الذهب اليوم - لكل خبر: [الخبر] → [ايجابي/سلبي/محايد] → [قوي/متوسط/خفيف]
+الخلاصة: هل الاخبار تدعم الشراء ام البيع ام الانتظار؟
+درجة الامان اليوم: [من 1 الى 10]`;
+
+  if (currentTab === 'weekly') return `انت محلل تداول ذهب محترف. اليوم ${dateStr}.
+ابحث باستخدام web_search عن: اداء الذهب XAUUSD هذا الاسبوع، اهم الاحداث، DXY الاسبوعي، الاحداث الاقتصادية للاسبوع القادم.
+RISK_LEVEL:[عالي/متوسط/منخفض]
+ملخص اداء الذهب هذا الاسبوع: الاداء بالنقاط، اهم حدث، نمط الشمعة الاسبوعية.
+التحيز للاسبوع القادم: الاتجاه + المستويات + اخطر حدث يجب مراقبته.
+الخلاصة والتوصية.
+درجة الامان الاسبوع القادم: [من 1 الى 10]`;
+
+  return `انت محلل تداول ذهب XAUUSD محترف ومتخصص في ادارة المخاطر. اليوم ${dateStr} الساعة ${timeStr}.
+ابحث الان باستخدام web_search عن:
+1. السعر الحالي للذهب XAUUSD + high وlow + التغيير %
+2. مؤشر الدولار DXY + عوائد السندات 10 سنوات
+3. سعر النفط WTI وبرنت + سبب اي تحرك مفاجئ
+4. تصريحات ترامب: الاقتصاد، الدولار، الفيدرالي، الرسوم، الحروب
+5. الاوضاع الجيوسياسية: ايران/هرمز، اوكرانيا، غزة، الصين
+6. البيانات الاقتصادية الامريكية اليوم وغدا (CPI، NFP، PMI)
+7. توقعات الفيدرالي من CME FedWatch
+8. اي خبر عاجل يمكن ان يحرك السوق فجأة اليوم
+
+قدم التحليل الكامل بالعربية:
+RISK_LEVEL:[عالي/متوسط/منخفض]
+
+🚨 فلتر الخطر - هل اليوم آمن للتداول؟
+مستوى الخطر: [عالي/متوسط/منخفض]
+السبب: [جملة واحدة]
+هل يوجد علامات خطر الان؟ (خبر جيوسياسي متفجر لم يسعَّر، بيانات كبرى ستصدر خلال ساعات، تذبذب اكثر من 30 دولار في ساعة): [نعم/لا - اشرح]
+
+⚡ الاخطار القادمة خلال 24-48 ساعة
+لكل خطر: [الحدث] + [التوقيت] + [تاثيره: صعود/هبوط/تذبذب] + [مقدار التحرك المتوقع]
+
+📊 السوق الان
+الذهب: [السعر] | [التغيير%] | High: [X] | Low: [X]
+DXY: [القيمة] | [الاتجاه]
+سندات 10Y: [العائد]
+النفط WTI: [السعر] | [التغيير%]
+العلاقة دولار-ذهب: طبيعية ام منكسرة؟
+
+🌍 الاخبار المؤثرة اليوم
+لكل خبر: [الخبر] → [ايجابي/سلبي/محايد] → [قوي/متوسط/خفيف] → [هل سُعِّر؟]
+
+🎯 التوصية
+[اذا الخطر عالي: لا توصية اليوم - السوق خطير - ومتى يمكن العودة]
+[اذا الخطر مقبول:]
+الاتجاه: [صاعد/هابط/محايد] - الثقة: [%]
+اهم دعم: [X] | اهم مقاومة: [X] | الابطال: [X]
+سيناريو الشراء: الدخول: [X] | SL: [X] | TP1: [X] | TP2: [X] | R:R=[X] | الشرط: [ما الذي يجب يحدث اولا؟]
+سيناريو البيع: الدخول: [X] | SL: [X] | TP1: [X] | TP2: [X] | R:R=[X] | الشرط: [ما الذي يجب يحدث اولا؟]
+
+🛡️ قواعد الحماية اليوم
+الحجم المناسب: [صغير/متوسط/لا تتداول]
+وقف الخسارة الزامي عند: [المستوى]
+اغلق الصفقة قبل: [اذكر اي حدث او توقيت]
+اذا تحرك السوق ضدك اكثر من [X] دولار فورا: اغلق بدون تفكير
+
+💡 الخلاصة النهائية
+ماذا تفعل الان في الذهب؟ [جملة واحدة]
+درجة الامان اليوم: [من 1 الى 10]`;
+}
+
+// ── Risk Banner ──
+function showRisk(text) {
+  const banner = document.getElementById('riskBanner');
+  const m = text.match(/RISK_LEVEL:\[(عالي|متوسط|منخفض)\]/);
+  let level = 'medium';
+  if (m) level = m[1] === 'عالي' ? 'high' : m[1] === 'منخفض' ? 'low' : 'medium';
+  else if (text.includes('لا توصية اليوم') || text.includes('السوق خطير')) level = 'high';
+  else if (text.includes('خطر منخفض') || text.includes('ظروف مناسبة')) level = 'low';
+
+  const scoreM = text.match(/درجة الامان[^:]*:\s*\[?(\d+)/);
+  let score = scoreM ? Math.min(10, Math.max(1, parseInt(scoreM[1]))) : (level === 'high' ? 3 : level === 'low' ? 8 : 5);
+
+  const meta = {
+    high: { icon:'🔴', label:'⛔ خطر عالي — لا تدخل صفقات الآن', desc:'السوق في وضع خطير. انتظر حتى تستقر الأوضاع قبل أي دخول.' },
+    medium: { icon:'🟡', label:'⚠️ خطر متوسط — تداول بحذر وحجم صغير', desc:'السوق فيه بعض الغموض. تداول بحجم مخفض مع وقف خسارة إلزامي.' },
+    low: { icon:'🟢', label:'✅ خطر منخفض — ظروف مناسبة للتداول', desc:'السوق في وضع مقبول. يمكن التداول مع الالتزام الكامل بوقف الخسارة.' },
+  };
+
+  banner.className = `risk-banner visible ${level}`;
+  document.getElementById('riskIcon').textContent = meta[level].icon;
+  document.getElementById('riskLabel').textContent = meta[level].label;
+  document.getElementById('riskDesc').textContent = meta[level].desc;
+  document.getElementById('scoreNum').textContent = `${score}/10`;
+  setTimeout(() => { document.getElementById('scoreFill').style.width = `${score * 10}%`; }, 200);
+}
+
+// ── Main ──
+async function runAnalysis() {
+  const btn = document.getElementById('mainBtn');
+  btn.disabled = true;
+  btn.classList.add('loading');
+  document.getElementById('btnText').textContent = 'جاري التحليل...';
+  document.getElementById('progressBox').classList.add('visible');
+  document.getElementById('errorBox').classList.remove('visible');
+  document.getElementById('resultBox').classList.remove('visible');
+  document.getElementById('riskBanner').classList.remove('visible');
+  startStepAnim();
+
+  const prompt = getPrompt();
+  const messages = [{ role: 'user', content: prompt }];
+
+  try {
+    let fullText = '';
+    // First call
+    let data = await callAPI(messages);
+    for (const b of data.content || []) if (b.type === 'text') fullText += b.text;
+
+    // Handle tool_use
+    if (data.stop_reason === 'tool_use') {
+      const toolResults = (data.content || [])
+        .filter(b => b.type === 'tool_use')
+        .map(b => ({ type: 'tool_result', tool_use_id: b.id, content: 'تم البحث. قدم التحليل الكامل.' }));
+
+      const data2 = await callAPI([
+        ...messages,
+        { role: 'assistant', content: data.content },
+        { role: 'user', content: toolResults }
+      ]);
+      for (const b of data2.content || []) if (b.type === 'text') fullText += b.text;
+    }
+
+    if (!fullText.trim()) throw new Error('لم يتم الحصول على نتيجة');
+
+    finishSteps();
+    const clean = fullText.replace(/RISK_LEVEL:\[.*?\]\n?/g, '').trim();
+    const titles = { daily:'تحليل الذهب اليومي', weekly:'التحليل الأسبوعي', news:'أخبار الذهب اليوم' };
+
+    setTimeout(() => {
+      document.getElementById('progressBox').classList.remove('visible');
+      showRisk(fullText);
+      document.getElementById('resultTitle').textContent = titles[currentTab];
+      document.getElementById('resultBody').textContent = clean;
+      document.getElementById('resultBox').classList.add('visible');
+    }, 500);
+
+  } catch (e) {
+    finishSteps();
+    document.getElementById('progressBox').classList.remove('visible');
+    const eb = document.getElementById('errorBox');
+    eb.textContent = '❌ خطأ: ' + e.message;
+    eb.classList.add('visible');
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    const labels = { daily:'ابدأ التحليل اليومي', weekly:'ابدأ التحليل الأسبوعي', news:'ابحث عن الأخبار' };
+    document.getElementById('btnText').textContent = labels[currentTab];
+  }
+}
+
+async function callAPI(messages) {
+  const res = await fetch('/api/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+// ── Copy ──
+function copyResult() {
+  const text = document.getElementById('resultBody').textContent;
+  const btn = document.getElementById('copyBtn');
+  const copy = (t) => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(t).then(() => { btn.textContent = '✅ تم النسخ'; btn.classList.add('copied'); setTimeout(() => { btn.textContent = '📋 نسخ'; btn.classList.remove('copied'); }, 2000); });
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta);
+      btn.textContent = '✅ تم النسخ'; setTimeout(() => { btn.textContent = '📋 نسخ'; }, 2000);
+    }
+  };
+  copy(text);
+}
+
+// ── Reset ──
+function resetAll() {
+  if (stepTimer) clearInterval(stepTimer);
+  document.getElementById('progressBox').classList.remove('visible');
+  document.getElementById('errorBox').classList.remove('visible');
+  document.getElementById('resultBox').classList.remove('visible');
+  document.getElementById('riskBanner').classList.remove('visible');
+  document.getElementById('scoreFill').style.width = '0%';
+}
+</script>
+</body>
+</html>
